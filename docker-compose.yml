@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # SERVICIO 1: La Base de Datos (PostgreSQL)
+  postgres:
+    image: postgres:16
+    container_name: base_datos_n8n
+    restart: always
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - datos_db:/var/lib/postgresql/data
+    networks:
+      - red_interna
+
+  # SERVICIO 2: La Aplicación (n8n)
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: app_n8n
+    restart: always
+    environment:
+      # Conexión a la base de datos
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=${POSTGRES_DB}
+      - DB_POSTGRESDB_USER=${POSTGRES_USER}
+      - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD}
+      # Seguridad web de n8n
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_USER}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD}
+      - N8N_SECURE_COOKIE=false  # <--- AGREGA ESTA LÍNEA EXACTAMENTE ASÍ
+    ports:
+      - "5678:5678"
+    volumes:
+      - datos_n8n:/home/node/.n8n
+    networks:
+      - red_interna
+    depends_on:
+      - postgres
+
+# DEFINICIÓN DE VOLÚMENES (Persistencia de datos)
+volumes:
+  datos_db:
+  datos_n8n:
+
+# DEFINICIÓN DE REDES (Comunicación interna)
+networks:
+  red_interna:
+    driver: bridge
